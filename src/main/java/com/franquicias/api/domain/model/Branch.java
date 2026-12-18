@@ -9,9 +9,6 @@ import java.util.UUID;
 import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
 
-/**
- * Sucursal de una franquicia con su listado de productos. Inmutable.
- */
 public record Branch(String id, String name, List<Product> products) {
 
     public Branch {
@@ -52,9 +49,7 @@ public record Branch(String id, String name, List<Product> products) {
                 .orElseThrow(() -> NotFoundException.product(productId));
     }
 
-    /**
-     * Producto con mayor stock de la sucursal. En caso de empate se toma el primero agregado.
-     */
+    // si hay empate se queda el primero que se agregó
     public Optional<Product> topStockProduct() {
         return products.stream().reduce((a, b) -> b.stock() > a.stock() ? b : a);
     }

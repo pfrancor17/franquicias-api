@@ -14,9 +14,6 @@ import reactor.core.publisher.Mono;
 
 import java.time.Instant;
 
-/**
- * Traduce excepciones de dominio y de entrada a respuestas HTTP consistentes.
- */
 final class ErrorHandler {
 
     private static final Logger log = LoggerFactory.getLogger(ErrorHandler.class);

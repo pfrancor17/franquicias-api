@@ -1,14 +1,26 @@
-output "cluster_srv_address" {
-  description = "Dirección SRV del clúster"
-  value       = mongodbatlas_advanced_cluster.this.connection_strings.standard_srv
+output "api_url" {
+  description = "URL pública de la API"
+  value       = "http://${aws_lb.api.dns_name}"
+}
+
+output "ecr_repository_url" {
+  value = aws_ecr_repository.api.repository_url
+}
+
+output "ecs_cluster" {
+  value = aws_ecs_cluster.main.name
+}
+
+output "ecs_service" {
+  value = aws_ecs_service.api.name
 }
 
 output "mongodb_uri" {
-  description = "URI completa para la variable MONGODB_URI de la API"
+  description = "Para correr la API local contra Atlas: export MONGODB_URI=$(terraform output -raw mongodb_uri)"
+  value       = local.mongodb_uri
   sensitive   = true
-  value = "${replace(
-    mongodbatlas_advanced_cluster.this.connection_strings.standard_srv,
-    "mongodb+srv://",
-    "mongodb+srv://${mongodbatlas_database_user.api.username}:${random_password.db.result}@"
-  )}/${var.database_name}?retryWrites=true&w=majority"
+}
+
+output "aws_region" {
+  value = var.aws_region
 }

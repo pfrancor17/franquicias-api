@@ -7,10 +7,7 @@ import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.util.List;
 
-/**
- * Documento MongoDB. Las sucursales y productos se embeben en la franquicia,
- * por lo que cada operación se persiste de forma atómica en un único documento.
- */
+// Sucursales y productos van embebidos: cada cambio es una sola escritura del documento
 @Document(collection = "franchises")
 public record FranchiseDocument(
         @Id String id,

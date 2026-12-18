@@ -1,51 +1,75 @@
-variable "atlas_org_id" {
-  description = "ID de la organización de MongoDB Atlas"
-  type        = string
-}
-
 variable "project_name" {
-  description = "Nombre del proyecto en Atlas"
-  type        = string
-  default     = "franquicias"
+  type    = string
+  default = "franquicias"
 }
 
-variable "cluster_name" {
-  description = "Nombre del clúster"
-  type        = string
-  default     = "franquicias-cluster"
+# ---------- AWS ----------
+
+variable "aws_region" {
+  type    = string
+  default = "us-east-1"
 }
 
-variable "instance_size" {
-  description = "Tamaño del clúster (M0 = capa gratuita)"
+variable "image_tag" {
+  description = "Tag de la imagen en ECR que va a correr ECS"
+  type        = string
+  default     = "latest"
+}
+
+variable "task_cpu" {
+  type    = number
+  default = 256
+}
+
+variable "task_memory" {
+  type    = number
+  default = 512
+}
+
+variable "desired_count" {
+  type    = number
+  default = 1
+}
+
+# ---------- MongoDB Atlas ----------
+
+variable "atlas_org_id" {
+  description = "ID de la organización en MongoDB Atlas"
+  type        = string
+}
+
+variable "atlas_cluster_name" {
+  type    = string
+  default = "franquicias-cluster"
+}
+
+variable "atlas_instance_size" {
+  description = "M0 es la capa gratis"
   type        = string
   default     = "M0"
 }
 
-variable "cloud_provider" {
-  description = "Proveedor de nube subyacente (AWS, GCP o AZURE)"
-  type        = string
-  default     = "AWS"
-}
-
-variable "region" {
-  description = "Región en formato Atlas, p. ej. US_EAST_1"
+variable "atlas_region" {
+  description = "Región de Atlas, debe coincidir con la de AWS (us-east-1 = US_EAST_1)"
   type        = string
   default     = "US_EAST_1"
 }
 
 variable "database_name" {
-  description = "Base de datos que usará la API"
-  type        = string
-  default     = "franquicias"
+  type    = string
+  default = "franquicias"
 }
 
 variable "database_username" {
-  description = "Usuario de base de datos para la API"
-  type        = string
-  default     = "franquicias-api"
+  type    = string
+  default = "franquicias-api"
 }
 
 variable "allowed_cidr_blocks" {
-  description = "CIDRs con acceso al clúster. Usa tu IP pública (x.x.x.x/32); 0.0.0.0/0 solo para pruebas."
+  description = <<-EOT
+    IPs que pueden entrar al clúster. Las tareas de Fargate no tienen IP fija,
+    por eso por defecto se abre a 0.0.0.0/0 (el acceso igual exige usuario y clave).
+  EOT
   type        = list(string)
+  default     = ["0.0.0.0/0"]
 }

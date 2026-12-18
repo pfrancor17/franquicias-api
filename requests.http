@@ -1,0 +1,59 @@
+@host = http://localhost:8080
+# Reemplaza estos ids con los devueltos por las peticiones de creación
+@franchiseId = <id-franquicia>
+@branchId = <id-sucursal>
+@productId = <id-producto>
+
+### Crear franquicia
+POST {{host}}/api/franchises
+Content-Type: application/json
+
+{ "name": "Burger Co" }
+
+### Listar franquicias
+GET {{host}}/api/franchises
+
+### Consultar franquicia
+GET {{host}}/api/franchises/{{franchiseId}}
+
+### Actualizar nombre de franquicia
+PATCH {{host}}/api/franchises/{{franchiseId}}/name
+Content-Type: application/json
+
+{ "name": "Burger Company" }
+
+### Agregar sucursal
+POST {{host}}/api/franchises/{{franchiseId}}/branches
+Content-Type: application/json
+
+{ "name": "Centro" }
+
+### Actualizar nombre de sucursal
+PATCH {{host}}/api/franchises/{{franchiseId}}/branches/{{branchId}}/name
+Content-Type: application/json
+
+{ "name": "Centro Histórico" }
+
+### Agregar producto
+POST {{host}}/api/franchises/{{franchiseId}}/branches/{{branchId}}/products
+Content-Type: application/json
+
+{ "name": "Papas", "stock": 10 }
+
+### Modificar stock
+PATCH {{host}}/api/franchises/{{franchiseId}}/branches/{{branchId}}/products/{{productId}}/stock
+Content-Type: application/json
+
+{ "stock": 25 }
+
+### Actualizar nombre de producto
+PATCH {{host}}/api/franchises/{{franchiseId}}/branches/{{branchId}}/products/{{productId}}/name
+Content-Type: application/json
+
+{ "name": "Papas fritas" }
+
+### Eliminar producto
+DELETE {{host}}/api/franchises/{{franchiseId}}/branches/{{branchId}}/products/{{productId}}
+
+### Producto con más stock por sucursal
+GET {{host}}/api/franchises/{{franchiseId}}/top-stock-products

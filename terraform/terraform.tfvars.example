@@ -1,4 +1,3 @@
-atlas_org_id        = "<tu-org-id-de-atlas>"
-allowed_cidr_blocks = ["<tu-ip-publica>/32"]
-# region            = "US_EAST_1"
-# instance_size     = "M0"
+atlas_org_id = "<id-de-tu-organizacion-en-atlas>"
+# aws_region = "us-east-1"
+# atlas_region = "US_EAST_1"

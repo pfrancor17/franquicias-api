@@ -8,9 +8,6 @@ import java.util.UUID;
 import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
 
-/**
- * Franquicia: agregado raíz que contiene sus sucursales y, a su vez, los productos. Inmutable.
- */
 public record Franchise(String id, String name, List<Branch> branches) {
 
     public Franchise {
@@ -46,9 +43,7 @@ public record Franchise(String id, String name, List<Branch> branches) {
                 .orElseThrow(() -> NotFoundException.branch(branchId));
     }
 
-    /**
-     * Para cada sucursal, el producto con mayor stock. Las sucursales sin productos no aparecen.
-     */
+    // las sucursales sin productos no aparecen
     public List<BranchTopProduct> topStockProductByBranch() {
         return branches.stream()
                 .flatMap(branch -> branch.topStockProduct().stream()

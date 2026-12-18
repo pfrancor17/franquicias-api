@@ -12,10 +12,6 @@ import reactor.core.publisher.Mono;
 
 import java.util.function.UnaryOperator;
 
-/**
- * Casos de uso de franquicias, sucursales y productos.
- * Toda la lógica de negocio vive en el modelo inmutable; aquí se orquesta de forma reactiva.
- */
 @Service
 public class FranchiseUseCase {
 

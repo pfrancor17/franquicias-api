@@ -7,9 +7,6 @@ import org.springframework.web.reactive.function.server.ServerResponse;
 
 import static org.springframework.web.reactive.function.server.RouterFunctions.route;
 
-/**
- * Endpoints funcionales (WebFlux.fn).
- */
 @Configuration
 public class FranchiseRouter {
 

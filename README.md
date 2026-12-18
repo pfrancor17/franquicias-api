@@ -2,7 +2,7 @@
 
 API para manejar franquicias, sus sucursales y los productos de cada sucursal.
 
-Stack: Java 21, Spring Boot 4 con WebFlux (reactivo), MongoDB, Docker y Terraform (AWS + MongoDB Atlas).
+Stack: Java 21, Spring Boot 4 con WebFlux (reactivo), MongoDB, Docker, Swagger y Terraform (AWS + MongoDB Atlas).
 
 ## Cómo está organizado
 
@@ -57,7 +57,9 @@ Ejemplo de `top-stock-products`:
 ]
 ```
 
-En [`requests.http`](requests.http) están todas las peticiones para probar desde IntelliJ o VS Code.
+Con la app corriendo, la documentación en Swagger está en `http://localhost:8080/swagger-ui.html`
+(ahí se pueden probar todos los endpoints desde el navegador). También dejé
+[`requests.http`](requests.http) con todas las peticiones para IntelliJ o VS Code.
 
 ## Correrlo local
 
@@ -92,8 +94,12 @@ Variables de entorno: `MONGODB_URI` (por defecto `mongodb://localhost:27017/fran
 ./mvnw test
 ```
 
-Hay pruebas del dominio, de los casos de uso (`StepVerifier`) y de los endpoints (`WebTestClient`).
-No necesitan Mongo corriendo. También corren en GitHub Actions en cada push.
+- Unitarias: dominio, casos de uso (`StepVerifier`) y endpoints (`WebTestClient` con el caso de uso simulado).
+- Integración: levantan la app completa contra un MongoDB real usando Testcontainers. Prueban el flujo
+  completo, el índice único de nombres y que las escrituras concurrentes no se pierdan. Necesitan Docker
+  abierto.
+
+También corren en GitHub Actions en cada push.
 
 ### Prueba rápida con curl
 

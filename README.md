@@ -107,7 +107,8 @@ curl -s localhost:8080/api/franchises/$F/top-stock-products
 
 ## Despliegue en la nube (AWS + MongoDB Atlas)
 
-Todo está en Terraform, en la carpeta [`terraform/`](terraform):
+No la dejé desplegada todo el tiempo para no generar costos, pero toda la infraestructura está en
+Terraform, en la carpeta [`terraform/`](terraform), y se levanta con un solo comando:
 
 - **MongoDB Atlas**: proyecto, clúster M0 (gratis) en AWS us-east-1, usuario de base de datos y lista de IPs.
 - **AWS**: VPC con dos subredes públicas, ECR para la imagen, ECS Fargate (ARM64) para la API, un

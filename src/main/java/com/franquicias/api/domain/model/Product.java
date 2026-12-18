@@ -2,9 +2,6 @@ package com.franquicias.api.domain.model;
 
 import java.util.UUID;
 
-/**
- * Producto ofertado en una sucursal. Inmutable: cada cambio devuelve una nueva instancia.
- */
 public record Product(String id, String name, int stock) {
 
     public Product {

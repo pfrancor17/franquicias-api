@@ -1,119 +1,90 @@
-# API de Franquicias
+# franquicias-api
 
-API REST **reactiva** para gestionar franquicias, sus sucursales y los productos de cada sucursal.
+API para manejar franquicias, sus sucursales y los productos de cada sucursal.
 
-- **Spring Boot 4 + WebFlux** con endpoints funcionales (`RouterFunction`) y Project Reactor.
-- **MongoDB** (reactivo) como persistencia; en la nube, **MongoDB Atlas** aprovisionado con **Terraform**.
-- Empaquetado con **Docker** (imagen multi-stage) y **docker-compose** para desarrollo local.
-- Modelo de dominio **inmutable** (records de Java) y estilo **funcional**: cada operación es una
-  transformación pura `Franchise -> Franchise`.
+Stack: Java 21, Spring Boot 4 con WebFlux (reactivo), MongoDB, Docker y Terraform (AWS + MongoDB Atlas).
 
-## Arquitectura
+## Cómo está organizado
 
 ```
 src/main/java/com/franquicias/api
-├── domain                 # Núcleo del negocio, sin dependencias de Spring
-│   ├── model              # Franchise, Branch, Product, BranchTopProduct (records inmutables)
-│   ├── exception          # NotFound (404), Conflict (409), InvalidData (400)
-│   └── port               # FranchiseRepository (puerto de salida)
-├── application            # FranchiseUseCase: orquesta los casos de uso con Mono/Flux
+├── domain           modelo (Franchise, Branch, Product), excepciones y el puerto del repositorio
+├── application      casos de uso (FranchiseUseCase)
 └── infrastructure
-    ├── persistence        # Adaptador MongoDB reactivo (documentos + mapper)
-    └── web                # Router funcional, handler, DTOs y manejo de errores
+    ├── persistence  adaptador de MongoDB
+    └── web          rutas, handler y manejo de errores
 ```
 
-Arquitectura hexagonal (puertos y adaptadores): el dominio no conoce Mongo ni HTTP.
+Algunas decisiones que tomé:
 
-**Decisiones de diseño**
-
-- Las sucursales y productos se **embeben** en el documento de la franquicia. Así cada operación
-  se guarda de forma atómica en un solo documento y la consulta de "producto con más stock" no
-  necesita joins.
-- Concurrencia: **bloqueo optimista** (`@Version`) con reintentos (backoff) si dos peticiones
-  modifican la misma franquicia a la vez.
-- Nombres únicos (sin distinguir mayúsculas): franquicias a nivel global (índice único en Mongo),
-  sucursales dentro de su franquicia y productos dentro de su sucursal.
-- El stock debe ser un entero `>= 0`.
-- En "producto con más stock por sucursal", si hay empate se devuelve el primero que se agregó, y
-  las sucursales sin productos no aparecen en la respuesta.
+- **Reactivo de punta a punta**: WebFlux + el driver reactivo de Mongo. Los endpoints están hechos con
+  `RouterFunction` en vez de `@RestController`.
+- **Modelo inmutable**: las entidades son `record`. Agregar una sucursal o cambiar un stock devuelve una
+  franquicia nueva, así la lógica queda en el dominio y es fácil de probar.
+- **Un documento por franquicia**: las sucursales y productos van embebidos. Cada cambio se guarda en una
+  sola escritura y la consulta del producto con más stock no necesita joins.
+- **Concurrencia**: el documento tiene `@Version`. Si dos requests modifican la misma franquicia al mismo
+  tiempo, el segundo reintenta en vez de pisar al primero.
+- **Validaciones**: nombres obligatorios y únicos (sin importar mayúsculas) dentro de su nivel, y stock >= 0.
+- En el producto con más stock, si hay empate se devuelve el que se agregó primero. Las sucursales sin
+  productos no salen en el resultado.
 
 ## Endpoints
 
-Base: `http://localhost:8080/api/franchises`
+| Método | Ruta | Body |
+|---|---|---|
+| POST | `/api/franchises` | `{"name": "..."}` |
+| GET | `/api/franchises` | |
+| GET | `/api/franchises/{franchiseId}` | |
+| PATCH | `/api/franchises/{franchiseId}/name` | `{"name": "..."}` |
+| POST | `/api/franchises/{franchiseId}/branches` | `{"name": "..."}` |
+| PATCH | `/api/franchises/{franchiseId}/branches/{branchId}/name` | `{"name": "..."}` |
+| POST | `/api/franchises/{franchiseId}/branches/{branchId}/products` | `{"name": "...", "stock": 10}` |
+| DELETE | `/api/franchises/{franchiseId}/branches/{branchId}/products/{productId}` | |
+| PATCH | `/api/franchises/{franchiseId}/branches/{branchId}/products/{productId}/stock` | `{"stock": 25}` |
+| PATCH | `/api/franchises/{franchiseId}/branches/{branchId}/products/{productId}/name` | `{"name": "..."}` |
+| GET | `/api/franchises/{franchiseId}/top-stock-products` | |
 
-| Método | Ruta | Descripción | Cuerpo |
-|---|---|---|---|
-| POST | `/api/franchises` | Crear franquicia | `{"name": "..."}` |
-| GET | `/api/franchises` | Listar franquicias | – |
-| GET | `/api/franchises/{franchiseId}` | Consultar una franquicia | – |
-| PATCH | `/api/franchises/{franchiseId}/name` | Actualizar nombre de franquicia *(extra)* | `{"name": "..."}` |
-| POST | `/api/franchises/{franchiseId}/branches` | Agregar sucursal | `{"name": "..."}` |
-| PATCH | `/api/franchises/{franchiseId}/branches/{branchId}/name` | Actualizar nombre de sucursal *(extra)* | `{"name": "..."}` |
-| POST | `/api/franchises/{franchiseId}/branches/{branchId}/products` | Agregar producto | `{"name": "...", "stock": 10}` |
-| DELETE | `/api/franchises/{franchiseId}/branches/{branchId}/products/{productId}` | Eliminar producto | – |
-| PATCH | `/api/franchises/{franchiseId}/branches/{branchId}/products/{productId}/stock` | Modificar stock | `{"stock": 25}` |
-| PATCH | `/api/franchises/{franchiseId}/branches/{branchId}/products/{productId}/name` | Actualizar nombre de producto *(extra)* | `{"name": "..."}` |
-| GET | `/api/franchises/{franchiseId}/top-stock-products` | Producto con más stock por sucursal | – |
+Respuestas: `201` al crear (con header `Location`), `200` al consultar o modificar, `204` al eliminar,
+`400` si los datos no son válidos, `404` si no existe y `409` si el nombre ya está usado.
 
-Códigos de respuesta: `201` al crear (con cabecera `Location`), `200` al consultar/modificar, `204` al
-eliminar, `400` datos inválidos, `404` recurso inexistente, `409` nombre duplicado.
-
-Ejemplo de respuesta de `top-stock-products`:
+Ejemplo de `top-stock-products`:
 
 ```json
 [
   { "branchId": "7c1e…", "branchName": "Centro", "productId": "a90f…", "productName": "Gaseosa", "stock": 50 },
-  { "branchId": "d42b…", "branchName": "Norte",  "productId": "11ce…", "productName": "Hamburguesa", "stock": 7 }
+  { "branchId": "d42b…", "branchName": "Norte", "productId": "11ce…", "productName": "Hamburguesa", "stock": 7 }
 ]
 ```
 
-Errores:
+En [`requests.http`](requests.http) están todas las peticiones para probar desde IntelliJ o VS Code.
 
-```json
-{ "timestamp": "2026-12-18T15:00:00Z", "status": 404, "error": "Not Found",
-  "message": "No existe la franquicia con id 123", "path": "/api/franchises/123" }
-```
+## Correrlo local
 
-## Ejecución local
-
-### Requisitos
-
-- Docker y Docker Compose **o** Java 21 + una instancia de MongoDB.
-- No hace falta instalar Maven: el proyecto incluye el wrapper `./mvnw`.
-
-### Opción 1: Docker Compose (recomendada)
-
-Levanta MongoDB y la API:
+Necesitas Docker. No hace falta instalar Maven, el proyecto trae `./mvnw`.
 
 ```bash
 docker compose up -d --build
 ```
 
-La API queda en `http://localhost:8080`. Si ese puerto está ocupado, elige otro con
-`API_PORT=8085 docker compose up -d --build`. Para comprobar que está arriba:
+Esto levanta Mongo y la API en `http://localhost:8080`. Si el puerto está ocupado:
+`API_PORT=8085 docker compose up -d --build`.
+
+Para ver que esté arriba:
 
 ```bash
 curl http://localhost:8080/actuator/health
 ```
 
-Para detener todo:
+Sin Docker para la API (solo para Mongo):
 
 ```bash
-docker compose down
-```
-
-### Opción 2: Maven + MongoDB local
-
-```bash
-docker run -d --name mongo -p 27017:27017 mongo:7
-```
-
-```bash
+docker run -d -p 27017:27017 mongo:7
 ./mvnw spring-boot:run
 ```
 
-Por defecto se conecta a `mongodb://localhost:27017/franquicias`. Para otra base de datos, define la
-variable de entorno `MONGODB_URI`. El puerto se cambia con `PORT` (por defecto `8080`).
+Variables de entorno: `MONGODB_URI` (por defecto `mongodb://localhost:27017/franquicias`) y `PORT`
+(por defecto `8080`).
 
 ### Pruebas
 
@@ -121,10 +92,10 @@ variable de entorno `MONGODB_URI`. El puerto se cambia con `PORT` (por defecto `
 ./mvnw test
 ```
 
-Incluye pruebas del dominio, de los casos de uso (con `StepVerifier`) y de los endpoints (con
-`WebTestClient`). No requieren MongoDB.
+Hay pruebas del dominio, de los casos de uso (`StepVerifier`) y de los endpoints (`WebTestClient`).
+No necesitan Mongo corriendo. También corren en GitHub Actions en cada push.
 
-### Flujo de ejemplo con curl
+### Prueba rápida con curl
 
 ```bash
 F=$(curl -s -X POST localhost:8080/api/franchises -H 'Content-Type: application/json' -d '{"name":"Burger Co"}' | sed -E 's/.*"id":"([^"]+)".*/\1/')
@@ -134,50 +105,56 @@ curl -s -X POST localhost:8080/api/franchises/$F/branches/$B/products -H 'Conten
 curl -s localhost:8080/api/franchises/$F/top-stock-products
 ```
 
-El archivo [`requests.http`](requests.http) tiene todas las peticiones, listas para usar desde IntelliJ
-o VS Code (extensión REST Client).
+## Despliegue en la nube (AWS + MongoDB Atlas)
 
-## Persistencia en la nube con Terraform (MongoDB Atlas)
+Todo está en Terraform, en la carpeta [`terraform/`](terraform):
 
-La carpeta [`terraform/`](terraform) crea en MongoDB Atlas: un proyecto, un clúster (M0 gratuito por
-defecto, sobre AWS `US_EAST_1`), un usuario de base de datos con permiso `readWrite` y la lista de IPs
-permitidas.
+- **MongoDB Atlas**: proyecto, clúster M0 (gratis) en AWS us-east-1, usuario de base de datos y lista de IPs.
+- **AWS**: VPC con dos subredes públicas, ECR para la imagen, ECS Fargate (ARM64) para la API, un
+  Application Load Balancer, Secrets Manager para la URI de Mongo y logs en CloudWatch.
 
-1. Crea una API key de organización en Atlas (rol *Organization Project Creator*) y expórtala:
+```
+Internet → ALB (puerto 80) → ECS Fargate (API :8080) → MongoDB Atlas
+                                  ↑
+                         imagen desde ECR, URI desde Secrets Manager
+```
 
-   ```bash
-   export MONGODB_ATLAS_PUBLIC_KEY="<public-key>"
-   export MONGODB_ATLAS_PRIVATE_KEY="<private-key>"
-   ```
+No usé NAT Gateway para ahorrar costos: las tareas salen por IP pública, pero solo aceptan tráfico del
+balanceador. Como esas IPs cambian, Atlas queda abierto a `0.0.0.0/0` y se protege con usuario y clave.
 
-2. Configura las variables:
+### Pasos
 
-   ```bash
-   cd terraform && cp terraform.tfvars.example terraform.tfvars
-   ```
-
-   Edita `terraform.tfvars` con tu `atlas_org_id` y tu IP pública en `allowed_cidr_blocks`.
-
-3. Aprovisiona:
+1. Tener configurado el AWS CLI (`aws configure`) y una API key de organización de Atlas con rol
+   *Organization Project Creator*:
 
    ```bash
-   terraform init && terraform apply
+   export MONGODB_ATLAS_PUBLIC_KEY="..."
+   export MONGODB_ATLAS_PRIVATE_KEY="..."
    ```
 
-4. Conecta la API al clúster:
+2. Poner el id de la organización de Atlas:
 
    ```bash
-   export MONGODB_URI="$(terraform output -raw mongodb_uri)"
+   cp terraform/terraform.tfvars.example terraform/terraform.tfvars
    ```
+
+3. Desplegar:
 
    ```bash
-   cd .. && docker compose up -d --build api
+   ./scripts/deploy.sh
    ```
 
-Para eliminar la infraestructura: `terraform destroy`.
+   El script crea el repositorio de ECR, construye y sube la imagen, y después aplica el resto de la
+   infraestructura. Al final imprime la URL de la API.
 
-## Flujo de trabajo con Git
+Costo aproximado en AWS: unos USD 35 al mes (balanceador, Fargate e IPs públicas). Atlas M0 es gratis.
+Para borrar todo:
 
-Se usó un flujo tipo *Git Flow*: `main` (estable), `develop` (integración) y ramas `feature/*`
-integradas en `develop` con merges `--no-ff`, usando mensajes de commit convencionales
-(`feat:`, `test:`, `build:`, `infra:`, `docs:`).
+```bash
+cd terraform && terraform destroy
+```
+
+## Flujo de git
+
+Trabajé con `main`, `develop` y ramas `feature/*` que se integran a `develop` con merge `--no-ff`. Cuando
+`develop` está estable se pasa a `main` y se marca un tag de versión.

@@ -89,7 +89,8 @@ Levanta MongoDB y la API:
 docker compose up -d --build
 ```
 
-La API queda en `http://localhost:8080`. Para comprobar que está arriba:
+La API queda en `http://localhost:8080`. Si ese puerto está ocupado, elige otro con
+`API_PORT=8085 docker compose up -d --build`. Para comprobar que está arriba:
 
 ```bash
 curl http://localhost:8080/actuator/health

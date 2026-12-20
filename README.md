@@ -61,11 +61,21 @@ Con la app corriendo, la documentación en Swagger está en `http://localhost:80
 (ahí se pueden probar todos los endpoints desde el navegador). También dejé
 [`requests.http`](requests.http) con todas las peticiones para IntelliJ o VS Code.
 
+## Requisitos
+
+| Para | Necesitas |
+|---|---|
+| Correr la API con Docker | Docker (con Docker Compose) |
+| Correr la API sin Docker o las pruebas | Java 21 y Docker (para Mongo y Testcontainers) |
+| Desplegar en la nube | Terraform >= 1.6, AWS CLI, Docker y una cuenta de MongoDB Atlas |
+
+No hace falta instalar Maven, el proyecto trae el wrapper (`./mvnw`, o `mvnw.cmd` en Windows).
+
 ## Correrlo local
 
-Necesitas Docker. No hace falta instalar Maven, el proyecto trae `./mvnw`.
-
 ```bash
+git clone https://github.com/pfrancor17/franquicias-api.git
+cd franquicias-api
 docker compose up -d --build
 ```
 
@@ -77,6 +87,8 @@ Para ver que esté arriba:
 ```bash
 curl http://localhost:8080/actuator/health
 ```
+
+Para detenerlo: `docker compose down` (agrega `-v` si también quieres borrar los datos de Mongo).
 
 Sin Docker para la API (solo para Mongo):
 

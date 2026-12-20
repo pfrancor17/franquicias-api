@@ -19,6 +19,6 @@ public class OpenApiConfig {
         return new OpenAPI().info(new Info()
                 .title("API de Franquicias")
                 .description("Franquicias, sucursales y productos con su stock")
-                .version("1.2.0"));
+                .version("1.2.1"));
     }
 }

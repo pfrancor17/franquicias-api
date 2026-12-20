@@ -22,7 +22,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Levanta la aplicación completa contra un MongoDB real en Docker.
  */
 @Testcontainers
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+// el driver de Mongo avisa con un stack trace cuando el contenedor se apaga al final; no es un error
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        properties = "logging.level.org.mongodb.driver=WARN")
 class FranchiseApiIntegrationTest {
 
     @Container

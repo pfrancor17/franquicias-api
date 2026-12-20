@@ -69,8 +69,8 @@ Necesitas Docker. No hace falta instalar Maven, el proyecto trae `./mvnw`.
 docker compose up -d --build
 ```
 
-Esto levanta Mongo y la API en `http://localhost:8080`. Si el puerto está ocupado:
-`API_PORT=8085 docker compose up -d --build`.
+Esto levanta Mongo y la API en `http://localhost:8080`. Si algún puerto está ocupado se puede cambiar:
+`API_PORT=8085 MONGO_PORT=27018 docker compose up -d --build`.
 
 Para ver que esté arriba:
 

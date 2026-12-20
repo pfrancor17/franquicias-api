@@ -147,4 +147,12 @@ class FranchiseRouterTest {
                 .exchange()
                 .expectStatus().isBadRequest();
     }
+
+    @Test
+    void unsupportedContentTypeReturns415() {
+        client.post().uri("/api/franchises").contentType(MediaType.TEXT_PLAIN)
+                .bodyValue("Burger Co").exchange()
+                .expectStatus().isEqualTo(415)
+                .expectBody().jsonPath("$.status").isEqualTo(415);
+    }
 }

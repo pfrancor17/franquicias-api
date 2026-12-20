@@ -9,6 +9,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.reactive.function.server.ServerRequest;
 import org.springframework.web.reactive.function.server.ServerResponse;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.server.ServerWebInputException;
 import reactor.core.publisher.Mono;
 
@@ -38,8 +39,13 @@ final class ErrorHandler {
         if (error instanceof ConflictException) {
             return HttpStatus.CONFLICT;
         }
-        if (error instanceof InvalidDataException || error instanceof ServerWebInputException) {
+        if (error instanceof InvalidDataException) {
             return HttpStatus.BAD_REQUEST;
+        }
+        // errores propios de Spring: JSON inválido (400), content-type no soportado (415), etc.
+        if (error instanceof ResponseStatusException e) {
+            HttpStatus status = HttpStatus.resolve(e.getStatusCode().value());
+            return status != null ? status : HttpStatus.INTERNAL_SERVER_ERROR;
         }
         return HttpStatus.INTERNAL_SERVER_ERROR;
     }
@@ -47,6 +53,9 @@ final class ErrorHandler {
     private static String messageOf(Throwable error) {
         if (error instanceof ServerWebInputException) {
             return "El cuerpo de la petición no es un JSON válido";
+        }
+        if (error instanceof ResponseStatusException e) {
+            return e.getReason();
         }
         return error.getMessage();
     }
